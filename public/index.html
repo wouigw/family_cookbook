@@ -555,6 +555,59 @@
       <form id="recipe-form" class="overflow-y-auto flex-1 p-5 space-y-5">
         <input type="hidden" id="edit-id" />
 
+        <!-- JSON 快速导入 -->
+        <div class="rounded-2xl border border-dashed border-terra/40 bg-terra-light/40 overflow-hidden">
+          <div class="flex items-center justify-between gap-2 px-3.5 py-2.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <i data-lucide="file-json-2" class="w-4 h-4 text-terra shrink-0"></i>
+              <span class="text-sm font-semibold text-espresso shrink-0">从 JSON 快速填入</span>
+              <span class="text-xs text-espresso-muted truncate hidden sm:inline">粘贴菜谱 JSON 或选择 .json 文件，自动填好下方表单</span>
+            </div>
+            <button type="button" id="btn-toggle-json-import" class="shrink-0 h-8 px-3 rounded-lg bg-card border border-warmBorder text-xs font-bold text-terra hover:bg-terra hover:text-white hover:border-terra transition-colors flex items-center gap-1">
+              <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
+              <span id="json-import-toggle-label">导入 JSON</span>
+            </button>
+          </div>
+          <div id="json-import-panel" class="hidden px-3.5 pb-3.5 pt-3 border-t border-terra/20 space-y-2.5">
+            <textarea id="json-import-text" rows="5" spellcheck="false" placeholder='在这里粘贴菜谱 JSON，例如：{"name":"番茄炒蛋","category":"素菜","time":15,...}'
+              class="w-full p-3 rounded-xl bg-card border border-warmBorder text-xs font-mono leading-relaxed text-espresso placeholder:text-espresso-light focus:outline-none focus:border-terra resize-y"></textarea>
+            <div id="json-import-error" class="hidden text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2 leading-relaxed" role="alert"></div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-apply-json" class="h-9 px-4 rounded-xl bg-terra hover:bg-terra-dark text-white text-xs font-bold shadow-sm transition-colors flex items-center gap-1.5">
+                <i data-lucide="wand-sparkles" class="w-3.5 h-3.5"></i>
+                <span>填入表单</span>
+              </button>
+              <label class="h-9 px-3 rounded-xl bg-card border border-warmBorder text-xs font-semibold text-espresso hover:bg-terra-light hover:text-terra cursor-pointer transition-colors flex items-center gap-1.5">
+                <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                <span>选择 .json 文件</span>
+                <input id="json-import-file" type="file" accept=".json,application/json,text/plain" class="hidden" />
+              </label>
+              <button type="button" id="btn-json-sample" class="h-9 px-3 rounded-xl bg-card border border-warmBorder text-xs font-semibold text-espresso-muted hover:text-terra hover:border-terra/50 transition-colors">
+                填入示例格式
+              </button>
+            </div>
+            <details class="text-xs text-espresso-muted">
+              <summary class="cursor-pointer font-semibold text-espresso-muted hover:text-terra select-none">支持哪些字段？点击查看说明</summary>
+              <div class="mt-2 space-y-1.5 leading-relaxed">
+                <p>支持直接粘贴单道菜谱 JSON、菜谱数组，或应用导出的备份文件（取其中第一道菜谱）。字段名也兼容常见中文写法，例如 <code class="px-1 rounded bg-card border border-warmBorder">菜名</code>、<code class="px-1 rounded bg-card border border-warmBorder">分类</code>、<code class="px-1 rounded bg-card border border-warmBorder">食材</code>、<code class="px-1 rounded bg-card border border-warmBorder">步骤</code>。</p>
+                <pre class="p-2.5 rounded-xl bg-card border border-warmBorder overflow-x-auto text-[11px] leading-relaxed text-espresso">{
+  "name": "番茄炒蛋",
+  "category": "素菜",
+  "time": 15,
+  "difficulty": "简单",
+  "tags": ["家常下饭", "快手"],
+  "desc": "酸甜开胃的国民家常菜",
+  "image": "https://... 或 /images/presets/r1.jpg",
+  "ingredients": [{ "name": "番茄", "amount": "2个" }, { "name": "鸡蛋", "amount": "3个" }],
+  "seasonings": [{ "name": "盐", "amount": "适量" }],
+  "steps": ["鸡蛋打散炒熟盛出", "番茄炒出汁后倒回鸡蛋翻炒均匀"]
+}</pre>
+                <p>食材/调料也支持 <code class="px-1 rounded bg-card border border-warmBorder">["番茄 2个", "鸡蛋 3个"]</code> 这种写法；步骤支持用换行分隔的字符串。</p>
+              </div>
+            </details>
+          </div>
+        </div>
+
         <!-- Basic Info -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div class="sm:col-span-2">
@@ -728,6 +781,7 @@
 
       const CATEGORIES = ['全部', '荤菜', '素菜', '汤羹', '主食', '凉菜/快手菜'];
       const REAL_CATEGORIES = ['荤菜', '素菜', '汤羹', '主食', '凉菜/快手菜'];
+      const DIFFICULTIES = ['简单', '中等', '较难'];
 
       // App State
       let state = {
@@ -1743,6 +1797,325 @@
         }
       }
 
+      // ==========================================
+      // JSON 快速填入（新建 / 编辑菜谱）
+      // ==========================================
+      const JSON_IMPORT_SAMPLE = {
+        name: '番茄炒蛋',
+        category: '素菜',
+        time: 15,
+        difficulty: '简单',
+        tags: ['家常下饭', '快手'],
+        desc: '酸甜开胃的国民家常菜，拌米饭超香',
+        image: '',
+        ingredients: [{ name: '番茄', amount: '2个' }, { name: '鸡蛋', amount: '3个' }],
+        seasonings: [{ name: '盐', amount: '适量' }, { name: '白糖', amount: '半勺' }],
+        steps: [
+          '鸡蛋加少许盐打散，热锅热油炒至凝固盛出。',
+          '番茄切块下锅炒出汁，加少许糖和盐调味。',
+          '倒回鸡蛋翻炒均匀，撒葱花出锅。'
+        ]
+      };
+
+      const JSON_FIELD_GROUPS = {
+        name: ['name', '菜名', '名称', 'title', 'dish', 'dishName'],
+        category: ['category', '分类', '类别', 'type'],
+        time: ['time', '耗时', '时间', 'minutes', 'cookTime'],
+        difficulty: ['difficulty', '难度', 'level'],
+        tags: ['tags', '标签', '口味', '口味标签'],
+        desc: ['desc', 'description', '简介', '描述', '介绍'],
+        image: ['image', 'img', '图片', '图片链接', 'imageUrl', 'cover'],
+        ingredients: ['ingredients', '食材', '主料', '原料', '配料'],
+        seasonings: ['seasonings', '调料', '调味料', '调味品', '调料配比'],
+        steps: ['steps', '步骤', '做法', 'instructions', 'method']
+      };
+
+      function pickJsonField(obj, keys) {
+        for (const key of keys) {
+          if (Object.prototype.hasOwnProperty.call(obj, key)) {
+            const v = obj[key];
+            if (v !== undefined && v !== null && v !== '') return v;
+          }
+        }
+        const entries = Object.keys(obj).map(k => [k.toLowerCase(), obj[k]]);
+        for (const key of keys) {
+          const hit = entries.find(([k, v]) => k === key.toLowerCase() && v !== undefined && v !== null && v !== '');
+          if (hit) return hit[1];
+        }
+        return undefined;
+      }
+
+      function cleanJsonText(value, max) {
+        if (value === undefined || value === null) return '';
+        let s = String(value).trim();
+        if (max && s.length > max) s = s.slice(0, max);
+        return s;
+      }
+
+      function parseJsonItems(value, nameMax = 30, amountMax = 30) {
+        if (value === undefined || value === null) return [];
+        const out = [];
+        const pushItem = (nameRaw, amountRaw) => {
+          const name = cleanJsonText(nameRaw, nameMax);
+          if (!name) return;
+          out.push({ name, amount: cleanJsonText(amountRaw, amountMax) || '适量' });
+        };
+        const pushLine = line => {
+          const s = cleanJsonText(line);
+          if (!s) return;
+          // 支持 "番茄 2个"、"番茄：2个"、"番茄: 2个" 这类写法
+          const m = s.match(/^(.+?)(?:\s*[:：]\s*|\s+)(\S.*)$/);
+          if (m) pushItem(m[1], m[2]);
+          else pushItem(s, '');
+        };
+        if (Array.isArray(value)) {
+          for (const raw of value) {
+            if (out.length >= 40) break;
+            if (typeof raw === 'string' || typeof raw === 'number') {
+              pushLine(raw);
+              continue;
+            }
+            if (!raw || typeof raw !== 'object') continue;
+            const name = pickJsonField(raw, ['name', '名称', '食材', '调料', 'item', 'ingredient']);
+            const amount = pickJsonField(raw, ['amount', 'qty', 'quantity', '用量', '数量', 'count', 'weight']);
+            pushItem(name !== undefined ? name : '', amount);
+          }
+        } else if (typeof value === 'string') {
+          value.split(/[\n;；]+/).forEach(line => {
+            if (out.length < 40) pushLine(line);
+          });
+        } else if (typeof value === 'object') {
+          for (const [k, v] of Object.entries(value)) {
+            if (out.length >= 40) break;
+            pushItem(k, v);
+          }
+        }
+        return out;
+      }
+
+      function parseJsonSteps(value) {
+        let list = [];
+        if (Array.isArray(value)) {
+          list = value.map(s => {
+            if (s && typeof s === 'object') {
+              const t = pickJsonField(s, ['text', 'desc', 'description', 'content', 'step', '步骤', '做法']);
+              return t !== undefined ? t : '';
+            }
+            return s;
+          });
+        } else if (typeof value === 'string') {
+          list = value.split(/\n+/);
+        }
+        return list
+          .map(s => cleanJsonText(s, 600).replace(/^\s*(?:第\s*\d+\s*步[：:、.\s]*|\d+\s*[.、)）:：]\s*)/, ''))
+          .filter(Boolean)
+          .slice(0, 40);
+      }
+
+      const JSON_CATEGORY_ALIASES = [
+        [/(荤|肉|禽|海鲜|鱼|虾|排骨|牛羊|鸡鸭)/, '荤菜'],
+        [/(素|蔬|青菜|时蔬|豆腐|豆制品)/, '素菜'],
+        [/(汤|羹|煲)/, '汤羹'],
+        [/(主食|饭|面|粉|饺|馒头|饼)/, '主食'],
+        [/(凉菜|凉拌|快手|小菜|卤味)/, '凉菜/快手菜']
+      ];
+
+      function normalizeJsonCategory(raw) {
+        const s = cleanJsonText(raw, 20);
+        if (!s) return '';
+        if (REAL_CATEGORIES.includes(s)) return s;
+        for (const [re, cat] of JSON_CATEGORY_ALIASES) {
+          if (re.test(s)) return cat;
+        }
+        return s;
+      }
+
+      function normalizeJsonDifficulty(raw) {
+        const s = cleanJsonText(raw, 10);
+        if (!s) return '';
+        if (DIFFICULTIES.includes(s)) return s;
+        if (/难|复杂|高级|挑战/.test(s)) return '较难';
+        if (/中|一般|普通|适中/.test(s)) return '中等';
+        if (/简|易|新手|零失败/.test(s)) return '简单';
+        return '';
+      }
+
+      function parseRecipeJson(text) {
+        const rawText = String(text || '').replace(/^\uFEFF/, '').trim();
+        if (!rawText) throw new Error('请先粘贴菜谱 JSON，或选择一个 .json 文件');
+        let parsed;
+        try {
+          parsed = JSON.parse(rawText);
+        } catch (e) {
+          throw new Error('JSON 解析失败，请检查括号、引号和逗号是否完整' + (e && e.message ? '（' + e.message + '）' : ''));
+        }
+        let recipeRaw = parsed;
+        let total = 1;
+        if (Array.isArray(parsed)) {
+          total = parsed.length;
+          recipeRaw = parsed[0];
+        } else if (parsed && typeof parsed === 'object' && Array.isArray(parsed.recipes)) {
+          total = parsed.recipes.length;
+          recipeRaw = parsed.recipes[0];
+        } else if (parsed && typeof parsed === 'object' && parsed.recipe && typeof parsed.recipe === 'object') {
+          recipeRaw = parsed.recipe;
+        }
+        if (!recipeRaw || typeof recipeRaw !== 'object' || Array.isArray(recipeRaw)) {
+          throw new Error('JSON 中没有找到菜谱对象，请确认内容是否正确');
+        }
+
+        const name = cleanJsonText(pickJsonField(recipeRaw, JSON_FIELD_GROUPS.name), 60);
+        if (!name) throw new Error('JSON 中缺少菜名（name 字段），无法填入表单');
+
+        const timeRaw = pickJsonField(recipeRaw, JSON_FIELD_GROUPS.time);
+        let time = 15;
+        if (timeRaw !== undefined) {
+          const m = String(timeRaw).match(/\d+(?:\.\d+)?/);
+          if (m) time = Math.min(300, Math.max(1, Math.round(Number(m[0]))));
+        }
+
+        const tagsRaw = pickJsonField(recipeRaw, JSON_FIELD_GROUPS.tags);
+        let tags = [];
+        if (Array.isArray(tagsRaw)) {
+          tags = tagsRaw.map(t => cleanJsonText(t, 20)).filter(Boolean);
+        } else if (typeof tagsRaw === 'string') {
+          tags = tagsRaw.split(/[,，、;；\s]+/).map(t => t.trim()).filter(Boolean);
+        }
+        tags = [...new Set(tags)].slice(0, 12);
+
+        let imageRaw = pickJsonField(recipeRaw, JSON_FIELD_GROUPS.image);
+        if (Array.isArray(imageRaw)) imageRaw = imageRaw[0];
+        const image = cleanJsonText(imageRaw, 8 * 1024 * 1024);
+
+        const ingredients = parseJsonItems(pickJsonField(recipeRaw, JSON_FIELD_GROUPS.ingredients));
+        const seasonings = parseJsonItems(pickJsonField(recipeRaw, JSON_FIELD_GROUPS.seasonings));
+        const steps = parseJsonSteps(pickJsonField(recipeRaw, JSON_FIELD_GROUPS.steps));
+
+        return {
+          name,
+          category: normalizeJsonCategory(pickJsonField(recipeRaw, JSON_FIELD_GROUPS.category)) || '荤菜',
+          time,
+          difficulty: normalizeJsonDifficulty(pickJsonField(recipeRaw, JSON_FIELD_GROUPS.difficulty)) || '简单',
+          tags,
+          desc: cleanJsonText(pickJsonField(recipeRaw, JSON_FIELD_GROUPS.desc), 300),
+          image,
+          ingredients,
+          seasonings,
+          steps,
+          total
+        };
+      }
+
+      function setCategorySelectValue(value) {
+        const select = document.getElementById('edit-category');
+        Array.from(select.querySelectorAll('option[data-custom="1"]')).forEach(opt => opt.remove());
+        const target = value || '荤菜';
+        if (!Array.from(select.options).some(opt => opt.value === target)) {
+          const opt = document.createElement('option');
+          opt.value = target;
+          opt.textContent = target;
+          opt.dataset.custom = '1';
+          select.appendChild(opt);
+        }
+        select.value = target;
+      }
+
+      function applyRecipeJsonToForm(data) {
+        document.getElementById('edit-name').value = data.name;
+        setCategorySelectValue(data.category);
+        document.getElementById('edit-time').value = data.time;
+        document.getElementById('edit-difficulty').value = data.difficulty;
+        document.getElementById('edit-tags').value = (data.tags || []).join('、');
+        document.getElementById('edit-desc').value = data.desc || '';
+        document.getElementById('edit-img-url').value = data.image || '';
+        document.getElementById('edit-img-file').value = '';
+        updateEditorImagePreview(data.image || '');
+
+        document.getElementById('edit-ingredients-list').innerHTML = '';
+        document.getElementById('edit-seasonings-list').innerHTML = '';
+        document.getElementById('edit-steps-list').innerHTML = '';
+
+        const ings = data.ingredients.length ? data.ingredients : [{ name: '', amount: '' }];
+        ings.forEach(i => createKvRow('edit-ingredients-list', i.name, i.amount, '食材名（如：鸡蛋）', '用量（如：3个）'));
+
+        const seas = data.seasonings.length ? data.seasonings : [{ name: '', amount: '' }];
+        seas.forEach(s => createKvRow('edit-seasonings-list', s.name, s.amount, '调料名（如：生抽）', '用量（如：2勺）'));
+
+        const steps = data.steps.length ? data.steps : [''];
+        steps.forEach(st => createStepRow(st));
+      }
+
+      function setJsonImportError(msg) {
+        const box = document.getElementById('json-import-error');
+        if (msg) {
+          box.textContent = msg;
+          box.classList.remove('hidden');
+        } else {
+          box.textContent = '';
+          box.classList.add('hidden');
+        }
+      }
+
+      function setJsonImportOpen(open) {
+        document.getElementById('json-import-panel').classList.toggle('hidden', !open);
+        document.getElementById('json-import-toggle-label').textContent = open ? '收起导入' : '导入 JSON';
+        const btn = document.getElementById('btn-toggle-json-import');
+        btn.classList.toggle('bg-terra', open);
+        btn.classList.toggle('text-white', open);
+        btn.classList.toggle('border-terra', open);
+        btn.classList.toggle('bg-card', !open);
+        btn.classList.toggle('text-terra', !open);
+        btn.classList.toggle('border-warmBorder', !open);
+        if (open) {
+          setTimeout(() => {
+            const ta = document.getElementById('json-import-text');
+            if (ta && !document.getElementById('json-import-panel').classList.contains('hidden')) ta.focus();
+          }, 30);
+        }
+      }
+
+      function resetJsonImportPanel() {
+        setJsonImportOpen(false);
+        document.getElementById('json-import-text').value = '';
+        document.getElementById('json-import-file').value = '';
+        setJsonImportError('');
+      }
+
+      function applyJsonImportText() {
+        let data;
+        try {
+          data = parseRecipeJson(document.getElementById('json-import-text').value);
+        } catch (err) {
+          setJsonImportError((err && err.message) || 'JSON 解析失败，请检查内容');
+          return false;
+        }
+        setJsonImportError('');
+        applyRecipeJsonToForm(data);
+        setJsonImportOpen(false);
+        document.getElementById('json-import-text').value = '';
+        document.getElementById('json-import-file').value = '';
+        document.getElementById('recipe-form').scrollTop = 0;
+        showToast(data.total > 1
+          ? `已从 JSON 填入第 1 道「${data.name}」（共 ${data.total} 道），请检查后保存`
+          : `已从 JSON 填入「${data.name}」，请检查后保存`);
+        return true;
+      }
+
+      function handleJsonFile(file) {
+        if (!file) return;
+        if (file.size > 2 * 1024 * 1024) {
+          setJsonImportError('文件过大（最多 2MB），请确认选择的是菜谱 JSON 文件');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = ev => {
+          document.getElementById('json-import-text').value = String(ev.target.result || '');
+          applyJsonImportText();
+        };
+        reader.onerror = () => setJsonImportError('文件读取失败，请重试');
+        reader.readAsText(file);
+      }
+
       function openEditorModal(recipeId = null) {
         const isEdit = Boolean(recipeId);
         const r = isEdit ? state.recipes.find(item => item.id === recipeId) : null;
@@ -1750,7 +2123,7 @@
         document.getElementById('editor-title').textContent = isEdit ? '编辑菜谱' : '新建菜谱';
         document.getElementById('edit-id').value = r ? r.id : '';
         document.getElementById('edit-name').value = r ? r.name : '';
-        document.getElementById('edit-category').value = r ? r.category : '荤菜';
+        setCategorySelectValue(r ? r.category : '荤菜');
         document.getElementById('edit-time').value = r ? r.time : 15;
         document.getElementById('edit-difficulty').value = r ? r.difficulty : '简单';
         document.getElementById('edit-tags').value = r ? (r.tags || []).join('、') : '';
@@ -1758,6 +2131,7 @@
         document.getElementById('edit-img-url').value = r ? (r.image || '') : '';
         document.getElementById('edit-img-file').value = '';
         updateEditorImagePreview(r ? r.image : '');
+        resetJsonImportPanel();
 
         document.getElementById('edit-ingredients-list').innerHTML = '';
         document.getElementById('edit-seasonings-list').innerHTML = '';
@@ -2268,6 +2642,22 @@
         });
         document.getElementById('btn-add-step-row').addEventListener('click', () => {
           createStepRow('');
+        });
+        // JSON 快速填入
+        document.getElementById('btn-toggle-json-import').addEventListener('click', () => {
+          const panel = document.getElementById('json-import-panel');
+          setJsonImportOpen(panel.classList.contains('hidden'));
+        });
+        document.getElementById('btn-apply-json').addEventListener('click', applyJsonImportText);
+        document.getElementById('btn-json-sample').addEventListener('click', () => {
+          const ta = document.getElementById('json-import-text');
+          ta.value = JSON.stringify(JSON_IMPORT_SAMPLE, null, 2);
+          setJsonImportError('');
+          ta.focus();
+        });
+        document.getElementById('json-import-text').addEventListener('input', () => setJsonImportError(''));
+        document.getElementById('json-import-file').addEventListener('change', e => {
+          if (e.target.files && e.target.files[0]) handleJsonFile(e.target.files[0]);
         });
         document.getElementById('edit-img-file').addEventListener('change', e => {
           if (e.target.files && e.target.files[0]) handleImageFileUpload(e.target.files[0]);

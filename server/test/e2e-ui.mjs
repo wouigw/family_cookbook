@@ -149,16 +149,75 @@ try {
   ok(s.recipes[0].ingredients[0].name === '鸡蛋' && s.recipes[0].ingredients[0].amount === '2个', '食材随菜谱落库');
   ok(s.recipes[0].image === '', '未上传图片时 image 为空');
 
+  console.log('7b) 新建菜谱时通过 JSON 快速填入');
+  await page.locator('#btn-open-add').click();
+  await page.waitForSelector('#modal-editor:not(.hidden)');
+  await page.locator('#btn-toggle-json-import').click();
+  await page.waitForSelector('#json-import-panel:not(.hidden)');
+  await page.fill('#json-import-text', '{bad json');
+  await page.locator('#btn-apply-json').click();
+  await page.waitForSelector('#json-import-error:not(.hidden)');
+  ok((await page.locator('#json-import-error').textContent()).includes('JSON 解析失败'), '无效 JSON 显示错误提示');
+  await page.fill('#json-import-text', JSON.stringify({
+    '菜名': 'JSON测试菜',
+    '分类': '素菜',
+    '耗时': '约20分钟',
+    '难度': '中等',
+    '标签': '快手、下饭',
+    '简介': '来自 JSON 导入',
+    '图片': '/images/presets/r2.jpg',
+    '食材': ['土豆 2个', '青椒：1个'],
+    '调料': { '盐': '适量', '生抽': '1勺' },
+    '步骤': '1. 土豆切丝\n2. 下锅翻炒'
+  }));
+  await page.locator('#btn-apply-json').click();
+  await waitForExpr("document.getElementById('json-import-panel').classList.contains('hidden')", 'JSON 面板收起');
+  ok((await page.inputValue('#edit-name')) === 'JSON测试菜', '菜名已填入');
+  ok((await page.inputValue('#edit-category')) === '素菜', '分类已填入');
+  ok((await page.inputValue('#edit-time')) === '20', '耗时解析为 20');
+  ok((await page.inputValue('#edit-difficulty')) === '中等', '难度已填入');
+  ok((await page.inputValue('#edit-tags')) === '快手、下饭', '标签已填入');
+  ok((await page.inputValue('#edit-desc')) === '来自 JSON 导入', '简介已填入');
+  ok((await page.inputValue('#edit-img-url')) === '/images/presets/r2.jpg', '图片链接已填入');
+  ok((await page.locator('#edit-ingredients-list > div').count()) === 2, '食材行数 2');
+  ok((await page.locator('#edit-ingredients-list .kv-name').first().inputValue()) === '土豆', '食材名解析');
+  ok((await page.locator('#edit-ingredients-list .kv-amt').first().inputValue()) === '2个', '食材用量解析');
+  ok((await page.locator('#edit-seasonings-list .kv-name').nth(1).inputValue()) === '生抽', '调料对象解析');
+  ok((await page.locator('#edit-steps-list .step-input').count()) === 2, '步骤按换行拆分 2 步');
+  ok((await page.locator('#edit-steps-list .step-input').first().inputValue()) === '土豆切丝', '步骤序号已去除');
+  await page.locator('button[form="recipe-form"]').click();
+  await waitForExpr("document.getElementById('modal-editor').classList.contains('hidden')", '编辑器关闭');
+  await waitForExpr("document.getElementById('recipe-grid').textContent.includes('JSON测试菜')", '列表出现 JSON 导入的菜');
+  s = await serverState();
+  const imported = s.recipes.find((r) => r.name === 'JSON测试菜');
+  ok(imported && imported.category === '素菜' && imported.time === 20 && imported.difficulty === '中等', 'JSON 导入的菜谱已保存');
+  ok(imported.ingredients.length === 2 && imported.ingredients[0].name === '土豆' && imported.ingredients[0].amount === '2个', '食材落库正确');
+  ok(imported.seasonings.length === 2 && imported.seasonings[1].name === '生抽', '调料落库正确');
+  ok(imported.steps.length === 2 && imported.steps[0] === '土豆切丝', '步骤落库正确');
+  ok(imported.image === '/images/presets/r2.jpg', '图片链接落库正确');
+
+  // 备份文件（{ recipes: [...] }）也能直接填入第一道
+  await page.locator('#btn-open-add').click();
+  await page.waitForSelector('#modal-editor:not(.hidden)');
+  await page.locator('#btn-toggle-json-import').click();
+  await page.fill('#json-import-text', JSON.stringify({ recipes: [{ name: '备份第一道', category: '汤羹', ingredients: [{ name: '番茄', amount: '1个' }] }] }));
+  await page.locator('#btn-apply-json').click();
+  ok((await page.inputValue('#edit-name')) === '备份第一道' && (await page.inputValue('#edit-category')) === '汤羹', '备份格式 JSON 可填入');
+  await page.locator('#btn-close-editor').click();
+
   console.log('8) 通过详情弹窗删除菜谱（确认弹窗流程）');
-  await page.locator('.recipe-card').first().click();
-  await page.waitForSelector('#modal-detail:not(.hidden)');
-  ok((await page.locator('#detail-title').textContent()) === 'UI测试菜', '详情为新菜');
-  await page.locator('#btn-detail-delete').click();
-  await page.waitForSelector('#modal-confirm:not(.hidden)');
-  await page.locator('#btn-confirm-ok').click();
+  for (const targetName of ['JSON测试菜', 'UI测试菜']) {
+    await page.locator('.recipe-card', { hasText: targetName }).first().click();
+    await page.waitForSelector('#modal-detail:not(.hidden)');
+    ok((await page.locator('#detail-title').textContent()) === targetName, '详情为 ' + targetName);
+    await page.locator('#btn-detail-delete').click();
+    await page.waitForSelector('#modal-confirm:not(.hidden)');
+    await page.locator('#btn-confirm-ok').click();
+    await waitForExpr(`!document.getElementById('recipe-grid').textContent.includes('${targetName}')`, '列表移除 ' + targetName);
+  }
   await waitForExpr("document.querySelectorAll('.recipe-card').length === 12");
   s = await serverState();
-  ok(s.recipes.length === 12 && !s.recipes.some((r) => r.name === 'UI测试菜'), '服务端已删除菜谱');
+  ok(s.recipes.length === 12 && !s.recipes.some((r) => r.name === 'UI测试菜' || r.name === 'JSON测试菜'), '服务端已删除测试菜谱');
 
   console.log('9) 备份弹窗与恢复默认菜谱');
   await page.locator('#btn-open-backup').click();
