@@ -26,7 +26,6 @@ docker run -d --name family-cookbook \
 或使用 Docker Compose（推荐，完整说明见下方 [Docker Compose 部署](#docker-compose-部署)）：
 
 ```bash
-echo "DOCKERHUB_USERNAME=islanddddddd" > .env
 curl -O https://raw.githubusercontent.com/wouigw/family_cookbook/main/docker-compose.hub.yml
 docker compose -f docker-compose.hub.yml up -d
 ```
@@ -52,13 +51,12 @@ docker compose -f docker-compose.hub.yml up -d
 ```bash
 mkdir -p family-cookbook && cd family-cookbook
 curl -O https://raw.githubusercontent.com/wouigw/family_cookbook/main/docker-compose.hub.yml
-echo "DOCKERHUB_USERNAME=islanddddddd" > .env
 docker compose -f docker-compose.hub.yml up -d
 docker compose -f docker-compose.hub.yml logs -f cookbook   # 看到监听 3000 即启动成功
 ```
 
-- `.env` 中的 `DOCKERHUB_USERNAME` 是镜像所属的 Docker Hub 用户名（官方镜像为 `islanddddddd`；若你 fork 后用自己的账号构建，则填自己的用户名）。
-- 默认映射宿主机 `8080` 端口；要换端口，在 `.env` 里追加一行 `COOKBOOK_PORT=9090`。
+- 镜像名已固定为公共镜像 `islanddddddd/family-cookbook:latest`，无需任何额外配置即可拉取。
+- 默认映射宿主机 `8080` 端口；要换端口，在 `.env` 里写一行 `COOKBOOK_PORT=9090` 后重新执行 `up -d`（`.env` 可选，不写就用默认值）。
 - 数据保存在当前目录的 `./data`（首次启动自动创建），升级或重建容器不会丢失。
 
 ### 方式二：本地构建
@@ -96,7 +94,6 @@ docker compose -f docker-compose.hub.yml -f docker-compose.https.yml up -d
 | 配置项 | 位置 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `COOKBOOK_PORT` | `.env` / 环境变量 | `8080` | 宿主机发布端口，可写成 `127.0.0.1:8080` 限制监听地址 |
-| `DOCKERHUB_USERNAME` | `.env` | 无（必填） | Docker Hub 命名空间，仅 `docker-compose.hub.yml` 使用 |
 | `TZ` | compose `environment` | `Asia/Shanghai` | 容器时区，影响日志与倒计时显示 |
 | `PORT` | compose `environment` | `3000` | 容器内服务监听端口，一般无需修改；若修改需同步调整端口映射与反向代理 |
 | `DATA_DIR` | compose `environment` | `/app/data` | 容器内数据目录，对应卷挂载 |
