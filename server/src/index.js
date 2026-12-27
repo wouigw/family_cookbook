@@ -36,7 +36,10 @@ const projectRoot = path.resolve(serverRoot, '..');
 
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(projectRoot, 'data');
-const PUBLIC_DIR = path.join(projectRoot, 'public');
+// 本地开发：public 在仓库根目录（projectRoot/public）；容器内：public 与 src 同级（/app/public）
+const PUBLIC_DIR = [path.join(projectRoot, 'public'), path.join(serverRoot, 'public')].find((dir) =>
+  fs.existsSync(path.join(dir, 'index.html'))
+) || path.join(projectRoot, 'public');
 
 // ---------- 数据库初始化 ----------
 const db = openDatabase(DATA_DIR);
