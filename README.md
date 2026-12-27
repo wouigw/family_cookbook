@@ -31,17 +31,7 @@ docker run -d --name family-cookbook \
 
 ### 使用 Docker Compose（推荐）
 
-仓库提供三份 Compose 文件，可单独或叠加使用：
-
-| 文件 | 作用 | 适用场景 |
-| --- | --- | --- |
-| `docker-compose.hub.yml` | 直接拉取公共镜像 `islanddddddd/family-cookbook`，不在本地构建 | 服务器部署（推荐） |
-| `docker-compose.yml` | 用 `Dockerfile` 在本地构建镜像 `family-cookbook:2.0` | 改了源码想立即生效，或无法访问 Docker Hub |
-| `docker-compose.https.yml` | 叠加 Caddy 反向代理并自动启用 HTTPS | 有公网域名，或内网需要 HTTPS（厨房常亮、剪贴板） |
-
 前置条件：Docker Engine 24+ 与 Docker Compose v2（`docker compose version`）。
-
-**方式一：使用 Docker Hub 镜像**
 
 ```bash
 mkdir -p family-cookbook && cd family-cookbook
@@ -50,26 +40,9 @@ docker compose -f docker-compose.hub.yml up -d
 docker compose -f docker-compose.hub.yml logs -f cookbook   # 看到监听 3000 即启动成功
 ```
 
-**方式二：本地构建**
-
-```bash
-git clone https://github.com/wouigw/family_cookbook.git
-cd family_cookbook
-docker compose up -d --build
-```
-
-**方式三：叠加 Caddy 自动 HTTPS**
-
-```bash
-cp Caddyfile.example Caddyfile    # 把 cookbook.example.com 换成你的域名
-docker compose -f docker-compose.hub.yml -f docker-compose.https.yml up -d
-```
-
-- 公网域名：将域名解析到服务器并放行 `80`/`443`，Caddy 自动申请并续期 Let's Encrypt 证书。
-- 纯内网：改用 `Caddyfile.example` 中注释的 `tls internal` 段（自签内网 CA），客户端需信任 `./caddy_data/caddy/pki/authorities/local/root.crt`。
-- Caddy 等待 `cookbook` 健康检查通过后启动，证书保存在 `./caddy_data` 与 `./caddy_config`。
-- 叠加后基础文件的 `8080:3000` 仍生效；如只走 Caddy，可设 `COOKBOOK_PORT=127.0.0.1:8080` 或删掉基础文件的 `ports` 段。
-- 已自备 Nginx / Traefik / 群晖反代时无需该文件，直接指向 `http://<服务器IP>:8080` 即可。
+- 镜像固定为公共镜像 `islanddddddd/family-cookbook:latest`，无需任何额外配置即可拉取。
+- 默认映射宿主机 `8080` 端口；要换端口，在 `.env` 里写一行 `COOKBOOK_PORT=9090` 后重新执行 `up -d`。
+- 数据保存在当前目录的 `./data`（首次启动自动创建），升级或重建容器不会丢失。
 
 ### 配置说明
 
@@ -80,12 +53,10 @@ docker compose -f docker-compose.hub.yml -f docker-compose.https.yml up -d
 | `PORT` | compose `environment` | `3000` | 容器内监听端口，一般无需修改；修改后需同步调整端口映射与反代 |
 | `DATA_DIR` | compose `environment` | `/app/data` | 容器内数据目录 |
 | `./data:/app/data` | compose `volumes` | — | 持久化 `cookbook.db` 与 `uploads/` 上传图片，重建容器不丢数据 |
-| `./Caddyfile` | https 叠加 `volumes` | — | Caddy 站点配置，只读挂载 |
-| `./caddy_data`、`./caddy_config` | https 叠加 `volumes` | — | Caddy 证书与运行状态，勿随意删除 |
 
 ### 常用命令与备份
 
-以下以 `docker-compose.hub.yml` 为例（本地构建换成 `-f docker-compose.yml`）：
+以下命令在部署目录执行：
 
 ```bash
 docker compose -f docker-compose.hub.yml ps                       # 状态与健康检查
@@ -94,7 +65,7 @@ docker compose -f docker-compose.hub.yml pull && docker compose -f docker-compos
 docker compose -f docker-compose.hub.yml down                     # 停止并删除容器，./data 保留
 ```
 
-- **升级**：Hub 镜像 `pull` 后 `up -d`（可把 `:latest` 改成 `:2.0.0` 固定版本）；本地构建 `git pull && docker compose up -d --build`。
+- **升级**：`pull` 后 `up -d`（可把 `:latest` 改成 `:2.0.0` 固定版本）。
 - **备份**：`down` 停容器后打包 `./data/`（SQLite WAL 模式，建议停容器再打包）；也可在应用右上角「备份」导出单文件 JSON（图片内嵌）。
 - **彻底重置**：`down` 后删除 `./data` 目录（会清空全部数据，操作前请备份）。
 - **排障**：端口冲突改 `COOKBOOK_PORT`；报 `EACCES`/`SQLITE_CANTOPEN` 时执行 `sudo chown -R 1000:1000 data`（容器内以 uid 1000 的 `node` 用户运行）。
