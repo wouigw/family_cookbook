@@ -1,12 +1,13 @@
 # 暖心家厨 · 家庭菜谱
 
+[![Docker Hub](https://img.shields.io/docker/v/islanddddddd/family-cookbook?label=Docker%20Hub&sort=semver)](https://hub.docker.com/r/islanddddddd/family-cookbook)
 [![GitHub](https://img.shields.io/badge/GitHub-wouigw%2Ffamily__cookbook-181717?logo=github)](https://github.com/wouigw/family_cookbook)
 
 一个面向家庭的点外卖式菜谱应用：左侧按分类与口味选菜，右侧查看配料、用量与详细步骤；支持“今天吃什么”随机抽菜、今日菜单、自动合并食材生成买菜清单，以及厨房大字模式、屏幕常亮与倒计时器。
 
 菜谱、菜单、买菜勾选与设置全部保存在服务端 SQLite 数据库中，家里所有设备共享同一份数据；样式与图标完全本地化，容器断网也能正常使用。
 
-- **Docker Hub 镜像**：`https://hub.docker.com/r/<你的DockerHub用户名>/family-cookbook`（用户名即 GitHub Secret `DOCKERHUB_USERNAME`，仓库名固定为 `family-cookbook`）
+- **Docker Hub 镜像**：https://hub.docker.com/r/islanddddddd/family-cookbook
 - **GitHub 源码仓库**：https://github.com/wouigw/family_cookbook
 - **可用标签**：`latest`（main 分支）、`2.0.0` / `2.0`（版本标签）、`sha-xxx`（提交）
 
@@ -19,13 +20,13 @@ docker run -d --name family-cookbook \
   -p 8080:3000 \
   -v "$(pwd)/data:/app/data" \
   --restart unless-stopped \
-  <你的DockerHub用户名>/family-cookbook:latest
+  islanddddddd/family-cookbook:latest
 ```
 
 或使用 Docker Compose（推荐）：
 
 ```bash
-echo "DOCKERHUB_USERNAME=<你的DockerHub用户名>" > .env
+echo "DOCKERHUB_USERNAME=islanddddddd" > .env
 curl -O https://raw.githubusercontent.com/wouigw/family_cookbook/main/docker-compose.hub.yml
 docker compose -f docker-compose.hub.yml up -d
 ```
@@ -67,10 +68,10 @@ docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
 
 | 工作流 | 文件 | 说明 |
 | --- | --- | --- |
-| 构建并推送镜像 | [docker-push.yml](https://github.com/wouigw/family_cookbook/blob/main/.github/workflows/docker-push.yml) | 推送到 `main`/`master`、打 `v*.*.*` 标签或手动触发时，先跑 API 测试，再用 buildx 构建 `linux/amd64` + `linux/arm64` 双架构镜像并推送到 `<你的DockerHub用户名>/family-cookbook` |
+| 构建并推送镜像 | [docker-push.yml](https://github.com/wouigw/family_cookbook/blob/main/.github/workflows/docker-push.yml) | 推送到 `main`/`master`、打 `v*.*.*` 标签或手动触发时，先跑 API 测试，再用 buildx 构建 `linux/amd64` + `linux/arm64` 双架构镜像并推送到 `islanddddddd/family-cookbook` |
 | 同步 README 到 Overview | [dockerhub-description.yml](https://github.com/wouigw/family_cookbook/blob/main/.github/workflows/dockerhub-description.yml) | `README.md` 变更或手动触发时，通过 [peter-evans/dockerhub-description](https://github.com/peter-evans/dockerhub-description) 更新 Docker Hub 仓库的 Overview 与简介 |
 
-两者复用 GitHub 仓库的两个 Secret：`DOCKERHUB_USERNAME`（你的 Docker Hub 用户名）与 `DOCKERHUB_TOKEN`（Docker Hub 的 Read/Write/Delete Access Token）。因此后续只需维护 GitHub 上的 `README.md`，Docker Hub 的 Overview 会自动保持一致。
+两者复用 GitHub 仓库的两个 Secret：`DOCKERHUB_USERNAME`（`islanddddddd`）与 `DOCKERHUB_TOKEN`（Docker Hub 的 Read/Write/Delete Access Token）。因此后续只需维护 GitHub 上的 `README.md`，Docker Hub 的 Overview 会自动保持一致。
 
 ## 目录结构
 
