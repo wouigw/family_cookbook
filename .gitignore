@@ -1,0 +1,11 @@
+node_modules/
+server/node_modules/
+data/
+data-test/
+caddy_data/
+caddy_config/
+*.log
+.DS_Store
+.env
+Caddyfile
+.workbuddy-ai/

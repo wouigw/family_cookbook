@@ -1,0 +1,195 @@
+// 端到端 UI 验证脚本（自启服务端 + playwright-core 驱动本机 Chrome）
+// 用法：node server/test/e2e-ui.mjs
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(__dirname, '../..');
+const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const APP_PORT = 3101;
+const APP = `http://127.0.0.1:${APP_PORT}`;
+const tmp = path.join(root, 'data-test', 'e2e');
+const dataDir = path.join(tmp, 'db');
+const shotsDir = path.join(tmp, 'shots');
+fs.mkdirSync(shotsDir, { recursive: true });
+fs.rmSync(dataDir, { recursive: true, force: true }); // 每次从干净数据库开始
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function waitHealth() {
+  for (let i = 0; i < 80; i++) {
+    try {
+      const r = await fetch(`${APP}/api/health`);
+      if (r.ok) return;
+    } catch (e) {}
+    await sleep(120);
+  }
+  throw new Error('服务端启动超时');
+}
+const serverState = async () => (await fetch(`${APP}/api/bootstrap`)).json();
+
+let passed = 0;
+function ok(cond, label) {
+  if (!cond) throw new Error('断言失败: ' + label);
+  passed++;
+  console.log('  ✓ ' + label);
+}
+
+const server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'src/index.js'], {
+  cwd: path.join(root, 'server'),
+  env: { ...process.env, PORT: String(APP_PORT), DATA_DIR: dataDir },
+  stdio: ['ignore', 'pipe', 'pipe']
+});
+let serverErr = '';
+server.stderr.on('data', (d) => (serverErr += d));
+let browser;
+let page;
+async function waitForExpr(expr, label = expr, timeout = 6000) {
+  const start = Date.now();
+  while (Date.now() - start < timeout) {
+    if (await page.evaluate(expr)) return;
+    await sleep(80);
+  }
+  throw new Error('等待超时: ' + label);
+}
+
+try {
+  await waitHealth();
+  browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--disable-gpu'] });
+  page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const pageErrors = [];
+  page.on('pageerror', (e) => pageErrors.push(e.message));
+  await page.goto(APP + '/', { waitUntil: 'networkidle' });
+  await page.waitForSelector('.recipe-card');
+
+  console.log('1) 首屏与本地化资源');
+  ok((await page.locator('.recipe-card').count()) === 12, '渲染 12 道菜谱卡片');
+  ok((await page.locator('.menu-count-badge').first().textContent()) === '3', '今日菜单角标为 3');
+  ok(await page.locator('#floating-menu-bar').isVisible(), '底部悬浮菜单条显示');
+  ok((await page.locator('svg.lucide').count()) > 0, '本地 Lucide 图标已渲染');
+  ok(
+    (await page.evaluate("getComputedStyle(document.querySelector('.bg-card')).backgroundColor")) === 'rgb(255, 253, 249)',
+    '本地 Tailwind 样式生效'
+  );
+  ok((await page.locator('.recipe-card img').first().getAttribute('src')) === '/images/presets/r1.jpg', '图片来自服务端静态路径');
+
+  console.log('2) 点菜 / 取消点菜（写库）');
+  await page.locator('.recipe-card .btn-toggle-menu').first().click();
+  await waitForExpr("document.querySelector('.menu-count-badge').textContent === '2'");
+  let s = await serverState();
+  ok(s.todayMenuIds.length === 2 && !s.todayMenuIds.includes('r1'), '服务端菜单已移除 r1');
+  await page.locator('.recipe-card .btn-toggle-menu').first().click();
+  await waitForExpr("document.querySelector('.menu-count-badge').textContent === '3'");
+  s = await serverState();
+  ok(s.todayMenuIds.includes('r1'), '服务端菜单重新包含 r1');
+
+  console.log('3) 菜谱详情弹窗与步骤勾选');
+  await page.locator('.recipe-card').first().click();
+  await page.waitForSelector('#modal-detail:not(.hidden)');
+  ok((await page.locator('#detail-title').textContent()) === '可乐鸡翅', '详情标题正确');
+  ok((await page.locator('#detail-img').getAttribute('src')) === '/images/presets/r1.jpg', '详情图来自服务端路径');
+  await page.locator('#detail-steps .detail-step-item').first().click();
+  ok((await page.locator('#detail-steps .detail-step-item').first().getAttribute('class')).includes('bg-sage-light'), '步骤勾选样式生效');
+  await page.locator('#btn-close-detail').click();
+  ok(await page.locator('#modal-detail').evaluate((el) => el.classList.contains('hidden')), '详情弹窗关闭');
+
+  console.log('4) 今日菜单视图');
+  await page.locator('.nav-btn[data-nav="menu"]').first().click();
+  ok((await page.locator('.menu-item-card').count()) === 3, '菜单列表 3 道菜');
+  ok((await page.locator('#menu-summary-text').textContent()).includes('分钟'), '菜单汇总文案渲染');
+
+  console.log('5) 买菜清单：勾选、临时加买、调料开关');
+  await page.locator('.nav-btn[data-nav="shopping"]').first().click();
+  await page.waitForSelector('.shop-row');
+  await page.locator('.shop-row').first().click();
+  await waitForExpr("document.getElementById('shopping-content').textContent.includes('已买清单')");
+  s = await serverState();
+  ok(Object.keys(s.boughtMap).length === 1, '服务端记录 1 条已买勾选');
+
+  await page.fill('#manual-item-name', '测试牛奶');
+  await page.fill('#manual-item-qty', '2盒');
+  await page.locator('#manual-item-form button[type="submit"]').click();
+  await waitForExpr("document.getElementById('shopping-content').textContent.includes('测试牛奶')");
+  s = await serverState();
+  ok(s.manualItems.length === 1 && s.manualItems[0].name === '测试牛奶', '服务端已保存临时加买项');
+
+  await page.locator('#toggle-seasonings').check();
+  await waitForExpr("document.getElementById('shopping-content').textContent.includes('常用调料核对')");
+  s = await serverState();
+  ok(s.includeSeasonings === true, '服务端保存调料开关');
+
+  console.log('6) 今天吃什么：抽菜并全部加入菜单');
+  await page.locator('.nav-btn[data-nav="random"]').first().click();
+  await page.locator('#btn-roll-random').click();
+  await page.waitForSelector('.random-card');
+  const randomIds = await page.evaluate("Array.from(document.querySelectorAll('.random-card')).map(el => el.dataset.recipeId)");
+  ok(randomIds.length === 3, '抽出 3 道菜');
+  await page.locator('#btn-add-all-random').click();
+  await waitForExpr("document.getElementById('toast').textContent.includes('今日菜单')", '加入结果提示');
+  s = await serverState();
+  ok(randomIds.every((id) => s.todayMenuIds.includes(id)), '随机抽出的菜全部加入服务端菜单');
+
+  console.log('7) 通过编辑器新建菜谱');
+  await page.locator('#btn-open-add').click();
+  await page.waitForSelector('#modal-editor:not(.hidden)');
+  await page.fill('#edit-name', 'UI测试菜');
+  await page.fill('#edit-time', '20');
+  await page.fill('#edit-desc', '来自端到端测试');
+  await page.locator('#edit-ingredients-list > div').first().locator('.kv-name').fill('鸡蛋');
+  await page.locator('#edit-ingredients-list > div').first().locator('.kv-amt').fill('2个');
+  await page.locator('#edit-steps-list .step-input').first().fill('打散鸡蛋');
+  await page.locator('button[form="recipe-form"]').click();
+  await waitForExpr("document.getElementById('modal-editor').classList.contains('hidden')", '编辑器关闭');
+  await page.locator('.nav-btn[data-nav="recipes"]').first().click();
+  await waitForExpr("document.getElementById('recipe-grid').textContent.includes('UI测试菜')", '列表出现新菜');
+  s = await serverState();
+  ok(s.recipes.length === 13 && s.recipes[0].name === 'UI测试菜', '服务端新增菜谱成功');
+  ok(s.recipes[0].ingredients[0].name === '鸡蛋' && s.recipes[0].ingredients[0].amount === '2个', '食材随菜谱落库');
+  ok(s.recipes[0].image === '', '未上传图片时 image 为空');
+
+  console.log('8) 通过详情弹窗删除菜谱（确认弹窗流程）');
+  await page.locator('.recipe-card').first().click();
+  await page.waitForSelector('#modal-detail:not(.hidden)');
+  ok((await page.locator('#detail-title').textContent()) === 'UI测试菜', '详情为新菜');
+  await page.locator('#btn-detail-delete').click();
+  await page.waitForSelector('#modal-confirm:not(.hidden)');
+  await page.locator('#btn-confirm-ok').click();
+  await waitForExpr("document.querySelectorAll('.recipe-card').length === 12");
+  s = await serverState();
+  ok(s.recipes.length === 12 && !s.recipes.some((r) => r.name === 'UI测试菜'), '服务端已删除菜谱');
+
+  console.log('9) 备份弹窗与恢复默认菜谱');
+  await page.locator('#btn-open-backup').click();
+  await page.waitForSelector('#modal-backup:not(.hidden)');
+  ok((await page.locator('#modal-backup').textContent()).includes('服务器数据库'), '文案已更新为服务端存储');
+  await page.locator('#btn-restore-presets').click();
+  await page.waitForSelector('#modal-confirm:not(.hidden)');
+  await page.locator('#btn-confirm-ok').click();
+  await waitForExpr("document.getElementById('modal-backup').classList.contains('hidden')", '备份弹窗关闭');
+  s = await serverState();
+  ok(s.recipes.length === 12 && s.todayMenuIds.length === 3 && Object.keys(s.boughtMap).length === 0, '已恢复默认菜谱、菜单与勾选状态');
+  ok(s.includeSeasonings === true && s.manualItems.length === 1, '调料开关与临时加买项按原逻辑保留');
+
+  console.log('10) 桌面端 / 移动端截图');
+  await page.locator('.nav-btn[data-nav="recipes"]').first().click();
+  await sleep(300);
+  await page.screenshot({ path: path.join(shotsDir, 'desktop.png') });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await sleep(400);
+  await page.screenshot({ path: path.join(shotsDir, 'mobile.png') });
+  ok(fs.existsSync(path.join(shotsDir, 'desktop.png')), '桌面端截图已保存');
+  ok(fs.existsSync(path.join(shotsDir, 'mobile.png')), '移动端截图已保存');
+  ok(pageErrors.length === 0, '无未捕获的页面异常' + (pageErrors.length ? ': ' + pageErrors.join('; ') : ''));
+
+  console.log(`\n全部通过：${passed} 项断言`);
+} catch (err) {
+  console.error('\nE2E 失败:', err.message);
+  if (serverErr) console.error('服务端 stderr:', serverErr);
+  process.exitCode = 1;
+} finally {
+  try { browser && (await browser.close()); } catch (e) {}
+  try { server.kill('SIGTERM'); } catch (e) {}
+  await sleep(300);
+}

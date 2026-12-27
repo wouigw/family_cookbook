@@ -1,0 +1,12 @@
+# 有公网域名时（自动申请 Let's Encrypt 证书）：
+cookbook.example.com {
+  encode zstd gzip
+  reverse_proxy cookbook:3000
+}
+
+# 仅内网使用、无域名时（自签内网 CA，客户端需信任证书）：
+# https://cookbook.local {
+#   tls internal
+#   encode zstd gzip
+#   reverse_proxy cookbook:3000
+# }

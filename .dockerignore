@@ -1,0 +1,14 @@
+node_modules
+server/node_modules
+data
+data-test
+caddy_data
+caddy_config
+*.log
+.git
+.gitignore
+README.md
+scripts
+server/test
+server/assets-src
+server/tailwind.config.cjs

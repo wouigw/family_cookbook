@@ -1,0 +1,22 @@
+# 可选：HTTPS 反向代理（Caddy 自动签发证书）
+# 用法：复制 Caddyfile.example 为 Caddyfile，改好域名后执行：
+#   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+services:
+  cookbook:
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: family-cookbook-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy_data:/data
+      - ./caddy_config:/config
+    depends_on:
+      cookbook:
+        condition: service_healthy
