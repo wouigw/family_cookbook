@@ -33,15 +33,33 @@ docker run -d --name family-cookbook \
 
 前置条件：Docker Engine 24+ 与 Docker Compose v2（`docker compose version`）。
 
+在任意目录新建 `docker-compose.yml`，内容如下：
+
+```yaml
+services:
+  cookbook:
+    image: islanddddddd/family-cookbook:latest
+    container_name: family-cookbook
+    restart: unless-stopped
+    ports:
+      - "${COOKBOOK_PORT:-8080}:3000"
+    environment:
+      TZ: Asia/Shanghai
+      DATA_DIR: /app/data
+      PORT: 3000
+    volumes:
+      - ./data:/app/data
+```
+
+在该目录执行：
+
 ```bash
-mkdir -p family-cookbook && cd family-cookbook
-curl -O https://raw.githubusercontent.com/wouigw/family_cookbook/main/docker-compose.hub.yml
-docker compose -f docker-compose.hub.yml up -d
-docker compose -f docker-compose.hub.yml logs -f cookbook   # 看到监听 3000 即启动成功
+docker compose up -d
+docker compose logs -f cookbook   # 看到监听 3000 即启动成功
 ```
 
 - 镜像固定为公共镜像 `islanddddddd/family-cookbook:latest`，无需任何额外配置即可拉取。
-- 默认映射宿主机 `8080` 端口；要换端口，在 `.env` 里写一行 `COOKBOOK_PORT=9090` 后重新执行 `up -d`。
+- 默认映射宿主机 `8080` 端口；要换端口，在同目录 `.env` 里写一行 `COOKBOOK_PORT=9090` 后重新执行 `up -d`。
 - 数据保存在当前目录的 `./data`（首次启动自动创建），升级或重建容器不会丢失。
 
 ### 配置说明
@@ -59,10 +77,10 @@ docker compose -f docker-compose.hub.yml logs -f cookbook   # 看到监听 3000 
 以下命令在部署目录执行：
 
 ```bash
-docker compose -f docker-compose.hub.yml ps                       # 状态与健康检查
-docker compose -f docker-compose.hub.yml logs -f --tail=100 cookbook
-docker compose -f docker-compose.hub.yml pull && docker compose -f docker-compose.hub.yml up -d   # 升级镜像
-docker compose -f docker-compose.hub.yml down                     # 停止并删除容器，./data 保留
+docker compose ps                       # 状态与健康检查
+docker compose logs -f --tail=100 cookbook
+docker compose pull && docker compose up -d   # 升级镜像
+docker compose down                     # 停止并删除容器，./data 保留
 ```
 
 - **升级**：`pull` 后 `up -d`（可把 `:latest` 改成 `:2.0.0` 固定版本）。
@@ -90,7 +108,7 @@ npm run test:e2e       # 可选：30 项浏览器端到端测试，需本机 Chr
 
 ```
 ├── Dockerfile                  # 生产镜像（node:24-slim，非 root 运行，内置健康检查）
-├── docker-compose.hub.yml      # 直接拉取 Docker Hub 公共镜像部署
+├── docker-compose.yml          # 直接拉取 Docker Hub 公共镜像部署
 ├── data/                       # 运行时数据：cookbook.db + uploads/
 ├── public/                     # 前端静态资源
 │   ├── index.html              # 单页应用（API 驱动）

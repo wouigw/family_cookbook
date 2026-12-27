@@ -1,5 +1,5 @@
 # 使用已推送到 Docker Hub 的公共镜像部署（不在服务器上构建）
-# 用法：docker compose -f docker-compose.hub.yml up -d
+# 用法：docker compose up -d
 # 可选：在同目录 .env 中设置 COOKBOOK_PORT=9090 修改宿主机端口（默认 8080）
 services:
   cookbook:
