@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="theme-color" content="#F7F5F0" />
   <title>暖心家厨 · 家庭菜谱</title>
-  <link rel="stylesheet" href="/assets/app.css?v=20261227-4" />
+  <link rel="stylesheet" href="/assets/app.css?v=20261227-8" />
   <script src="/assets/lucide.min.js"></script>
 </head>
 <body class="font-sans antialiased min-h-screen flex flex-col">
@@ -27,7 +27,7 @@
         </div>
       </div>
 
-      <nav class="hidden md:flex items-center bg-[#EFECE5] p-1 rounded-xl gap-0.5" aria-label="主导航">
+      <nav class="hidden lg:flex items-center bg-[#EFECE5] p-1 rounded-xl gap-0.5" aria-label="主导航">
         <button type="button" data-nav="recipes" class="nav-btn is-active">
           <i data-lucide="book-open" class="w-4 h-4" aria-hidden="true"></i>
           <span>菜谱</span>
@@ -55,14 +55,15 @@
         </button>
         <button id="btn-open-add" type="button" class="btn btn-primary px-3 sm:px-4">
           <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
-          <span class="text-xs sm:text-sm">新建<span class="hidden xs:inline sm:inline">菜谱</span></span>
+          <span class="text-xs sm:text-sm sm:hidden">新建</span>
+          <span class="hidden sm:inline text-sm">新建菜谱</span>
         </button>
       </div>
     </div>
   </header>
 
   <!-- Main Content -->
-  <main id="main-content" tabindex="-1" class="container-page flex-1 pt-4 sm:pt-6 pb-32 md:pb-28 focus:outline-none">
+  <main id="main-content" tabindex="-1" class="container-page flex-1 pt-4 sm:pt-6 pb-32 lg:pb-28 focus:outline-none">
 
     <!-- VIEW 1: RECIPES (点单式左右分栏) -->
     <section id="view-recipes" class="view-section space-y-2.5 sm:space-y-3.5" aria-label="菜谱点单">
@@ -91,7 +92,7 @@
         <aside id="category-tabs" class="category-sidebar" aria-label="菜品分类"></aside>
 
         <div id="recipe-right-pane" class="flex-1 min-w-0 bg-card overflow-y-auto touch-scroll">
-          <div class="sticky top-0 z-10 bg-card/95 backdrop-blur-sm px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-warmBorder flex items-center justify-between gap-2">
+          <div id="recipe-pane-header" class="sticky top-0 z-10 bg-card px-3.5 sm:px-5 border-b border-warmBorder flex items-center justify-between gap-2" style="height: 56px">
             <div class="flex items-baseline gap-2 min-w-0">
               <h2 id="right-pane-title" class="text-base sm:text-lg font-bold text-espresso truncate">全部菜品</h2>
               <span id="recipe-count-label" class="text-xs text-espresso-muted shrink-0">共 12 道</span>
@@ -172,19 +173,19 @@
         <div id="random-mode-people" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <button type="button" data-preset="1" class="preset-btn" aria-pressed="false">
             <div class="text-base font-bold text-espresso">1人食</div>
-            <div class="text-xs text-espresso-muted mt-1">1主菜 + 1主食</div>
+            <div class="text-xs text-espresso-muted mt-1">1荤+1主食</div>
           </button>
           <button type="button" data-preset="2" class="preset-btn is-active" aria-pressed="true">
             <div class="text-base font-bold text-espresso">2人温馨餐</div>
-            <div class="text-xs text-espresso-muted mt-1">1荤 + 1素 + 1汤</div>
+            <div class="text-xs text-espresso-muted mt-1">1荤+1素+1汤</div>
           </button>
           <button type="button" data-preset="4" class="preset-btn" aria-pressed="false">
             <div class="text-base font-bold text-espresso">3-4人家庭</div>
-            <div class="text-xs text-espresso-muted mt-1">2荤 + 1素 + 1汤</div>
+            <div class="text-xs text-espresso-muted mt-1">2荤+1素+1汤</div>
           </button>
           <button type="button" data-preset="6" class="preset-btn" aria-pressed="false">
             <div class="text-base font-bold text-espresso">5-6人聚餐</div>
-            <div class="text-xs text-espresso-muted mt-1">3荤 + 2素 + 1汤 + 1主食</div>
+            <div class="text-xs text-espresso-muted mt-1">3荤+2素+1汤+主食</div>
           </button>
         </div>
 
@@ -237,18 +238,21 @@
           </div>
         </div>
 
-        <div id="shop-progress-track" class="w-full h-2 bg-cream rounded-full overflow-hidden" role="progressbar" aria-label="买菜进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="shop-progress-track" class="w-full h-2 bg-warmBorder/80 rounded-full overflow-hidden" role="progressbar" aria-label="买菜进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <div id="shop-progress-bar" class="h-full bg-sage rounded-full transition-all duration-300" style="width: 0%"></div>
         </div>
 
-        <form id="manual-item-form" class="pt-4 border-t border-warmBorder space-y-2.5">
-          <div class="text-sm font-semibold text-espresso">临时加买其他物品</div>
+        <form id="manual-item-form" class="rounded-xl bg-cream/60 border border-warmBorder p-3.5 sm:p-4 space-y-3">
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="text-sm font-semibold text-espresso">临时加买其他物品</span>
+            <span class="text-xs text-espresso-muted hidden sm:inline">单独添加到清单，不影响今日菜单</span>
+          </div>
           <div class="flex flex-col sm:flex-row gap-2.5">
             <label for="manual-item-name" class="sr-only">物品名称</label>
-            <input id="manual-item-name" type="text" placeholder="物品名称，如：牛奶、水果、厨房纸" class="field-input flex-1" />
-            <div class="flex gap-2.5">
+            <input id="manual-item-name" type="text" placeholder="物品名称（如：牛奶、水果）" class="field-input sm:flex-1" />
+            <div class="flex w-full sm:w-auto gap-2.5">
               <label for="manual-item-qty" class="sr-only">购买数量（选填）</label>
-              <input id="manual-item-qty" type="text" placeholder="数量（选填）" class="field-input !w-32 sm:!w-36" />
+              <input id="manual-item-qty" type="text" placeholder="数量（选填）" class="field-input flex-1 sm:flex-none sm:!w-36" />
               <button type="submit" class="btn btn-primary shrink-0 px-5">
                 <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
                 <span>添加</span>
@@ -281,7 +285,7 @@
   </main>
 
   <!-- Sticky Floating Today's Menu Bar -->
-  <div id="floating-menu-bar" class="hidden fixed left-3 right-3 bottom-[calc(4.6rem+env(safe-area-inset-bottom))] md:bottom-5 z-20 max-w-xl mx-auto">
+  <div id="floating-menu-bar" class="hidden fixed left-3 right-3 bottom-[calc(4.6rem+env(safe-area-inset-bottom))] lg:bottom-5 z-20 max-w-xl mx-auto">
     <div class="bg-espresso text-white rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-warm-lg flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-9 h-9 rounded-xl bg-terra text-white flex items-center justify-center shrink-0 font-bold text-sm" id="float-menu-count">0</div>
@@ -298,7 +302,7 @@
   </div>
 
   <!-- Mobile Bottom Navigation Bar -->
-  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-card/98 backdrop-blur-md border-t border-warmBorder safe-bottom" aria-label="移动端导航">
+  <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-card border-t border-warmBorder safe-bottom" aria-label="移动端导航">
     <div class="grid grid-cols-4 h-16 max-w-lg mx-auto">
       <button type="button" data-nav="recipes" class="mnav-btn is-active">
         <i data-lucide="book-open" class="w-5 h-5" aria-hidden="true"></i>
@@ -440,7 +444,7 @@
       <div class="px-5 sm:px-6 py-4 pb-3 flex items-center justify-between gap-3 shrink-0">
         <div>
           <h2 id="editor-title" class="text-lg sm:text-xl font-bold text-espresso">新建菜谱</h2>
-          <p id="editor-subtitle" class="text-xs text-espresso-muted mt-0.5">逐项手动填写菜名、食材和做法</p>
+          <p id="editor-subtitle" class="text-xs text-espresso-muted mt-0.5 truncate">逐项填写菜名、食材与做法</p>
         </div>
         <button id="btn-close-editor" type="button" class="btn btn-secondary btn-icon-sm" aria-label="关闭编辑">
           <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
@@ -571,30 +575,30 @@
       <!-- JSON 导入独立界面 -->
       <section id="json-import-panel" role="tabpanel" aria-labelledby="btn-toggle-json-import" class="hidden flex-1 min-h-0 overflow-y-auto touch-scroll p-5 sm:p-6 space-y-4">
         <!-- 让 AI 帮忙生成：3 步说明 + 一键复制提示词 -->
-        <div class="rounded-xl bg-terra-light/60 border border-terra/20 p-4 space-y-3.5">
+        <div class="rounded-xl bg-terra-light/60 border border-terra/20 p-3.5 sm:p-4 space-y-3">
           <div>
             <h3 class="text-sm sm:text-base font-bold text-espresso">让 AI 帮你写菜谱（推荐）</h3>
-            <p class="text-xs text-espresso-muted mt-1 leading-relaxed">不用自己手敲 JSON，复制我们写好的「提示词 + 格式说明 + 示例」发给 AI 即可。</p>
+            <p class="text-xs text-espresso-muted mt-0.5 leading-relaxed">复制提示词发给豆包 / DeepSeek 等 AI，再粘贴回复回来。</p>
           </div>
 
-          <ol class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-2.5 text-xs leading-relaxed">
-            <li class="flex sm:block items-center gap-2 rounded-lg bg-card/85 px-2.5 py-1.5 sm:p-2.5 border border-warmBorder/80">
-              <span class="w-5 h-5 rounded-full bg-terra text-white text-[11px] font-bold inline-flex items-center justify-center shrink-0 sm:mb-1.5">1</span>
-              <span class="text-espresso">填菜名并复制下方提示词</span>
+          <ol class="grid grid-cols-3 gap-1.5 sm:gap-2 text-[11px] sm:text-xs leading-tight" aria-label="使用步骤">
+            <li class="flex items-center justify-center gap-1 rounded-lg bg-card/85 px-1.5 py-2 border border-warmBorder/80 text-center text-espresso">
+              <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-terra text-white text-[10px] sm:text-[11px] font-bold inline-flex items-center justify-center shrink-0">1</span>
+              <span>复制提示词</span>
             </li>
-            <li class="flex sm:block items-center gap-2 rounded-lg bg-card/85 px-2.5 py-1.5 sm:p-2.5 border border-warmBorder/80">
-              <span class="w-5 h-5 rounded-full bg-terra text-white text-[11px] font-bold inline-flex items-center justify-center shrink-0 sm:mb-1.5">2</span>
-              <span class="text-espresso">粘贴发给豆包 / DeepSeek 等 AI</span>
+            <li class="flex items-center justify-center gap-1 rounded-lg bg-card/85 px-1.5 py-2 border border-warmBorder/80 text-center text-espresso">
+              <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-terra text-white text-[10px] sm:text-[11px] font-bold inline-flex items-center justify-center shrink-0">2</span>
+              <span>发给 AI</span>
             </li>
-            <li class="flex sm:block items-center gap-2 rounded-lg bg-card/85 px-2.5 py-1.5 sm:p-2.5 border border-warmBorder/80">
-              <span class="w-5 h-5 rounded-full bg-terra text-white text-[11px] font-bold inline-flex items-center justify-center shrink-0 sm:mb-1.5">3</span>
-              <span class="text-espresso">把 AI 回复粘贴回来直接导入</span>
+            <li class="flex items-center justify-center gap-1 rounded-lg bg-card/85 px-1.5 py-2 border border-warmBorder/80 text-center text-espresso">
+              <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-terra text-white text-[10px] sm:text-[11px] font-bold inline-flex items-center justify-center shrink-0">3</span>
+              <span>粘贴导入</span>
             </li>
           </ol>
 
-          <div class="space-y-1.5">
-            <label for="ai-dish-name-input" class="block text-xs font-semibold text-espresso">菜名（选填，填上后自动写进提示词）</label>
-            <input id="ai-dish-name-input" type="text" placeholder="例如：红烧肉（不填则复制后手动改末尾菜名）" class="field-input !h-11 !bg-card text-sm" />
+          <div>
+            <label for="ai-dish-name-input" class="sr-only">想让 AI 做的菜名（选填）</label>
+            <input id="ai-dish-name-input" type="text" placeholder="菜名（选填，自动写入提示词），如：红烧肉" class="field-input !h-11 !bg-card text-sm" />
           </div>
 
           <button type="button" id="btn-copy-ai-prompt" class="btn btn-primary w-full">
@@ -664,14 +668,14 @@
           </div>
         </div>
         <div id="json-editor-actions" class="hidden">
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5">
-            <button type="button" id="btn-apply-json" class="btn btn-secondary">
+          <div class="grid grid-cols-2 sm:flex items-stretch sm:items-center justify-end gap-2 sm:gap-2.5">
+            <button type="button" id="btn-apply-json" class="btn btn-secondary px-3 sm:px-4 text-xs sm:text-sm w-full sm:w-auto">
               <i data-lucide="pen-line" class="w-4 h-4" aria-hidden="true"></i>
               <span>填入表单核对</span>
             </button>
-            <button type="button" id="btn-import-save-json" class="btn btn-primary sm:min-w-[168px]">
+            <button type="button" id="btn-import-save-json" class="btn btn-primary px-3 sm:px-4 text-xs sm:text-sm w-full sm:w-auto sm:min-w-[150px]">
               <i data-lucide="download" class="w-4 h-4" aria-hidden="true"></i>
-              <span id="json-import-save-label">导入并直接保存</span>
+              <span id="json-import-save-label">导入并保存</span>
             </button>
           </div>
         </div>
@@ -735,7 +739,7 @@
   </div>
 
   <!-- TOAST -->
-  <div id="toast" role="status" aria-live="polite" aria-atomic="true" class="hidden pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-xl bg-espresso text-white text-sm font-medium shadow-warm-lg flex items-center gap-2.5 max-w-[calc(100vw-2rem)]">
+  <div id="toast" role="status" aria-live="polite" aria-atomic="true" class="hidden pointer-events-none fixed left-1/2 -translate-x-1/2 z-[70] px-3.5 py-2.5 rounded-xl bg-espresso text-white text-xs sm:text-sm font-medium shadow-warm-lg flex items-center gap-2 max-w-[92vw]">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-terra-soft shrink-0" aria-hidden="true"></i>
     <span id="toast-text" class="leading-snug"></span>
   </div>
@@ -826,13 +830,39 @@
           .replace(/'/g, '&#39;');
       }
 
-      // Utility: Toast
+      // Utility: Toast（根据弹窗实际位置放置，避免遮挡底栏按钮或顶部标签）
       let toastTimer = null;
+
+      function positionToast() {
+        const el = document.getElementById('toast');
+        el.style.top = '';
+        el.style.bottom = '';
+        const openModals = getOpenModals();
+        if (!openModals.length) return; // 非弹窗状态交给 CSS 默认安全位置
+
+        const topModal = openModals[openModals.length - 1];
+        let footerEl = null;
+        if (topModal.id === 'modal-editor') footerEl = document.getElementById('manual-editor-actions').parentElement;
+        else if (topModal.id === 'modal-detail') footerEl = document.getElementById('btn-detail-toggle-menu').parentElement;
+
+        if (footerEl) {
+          const footerRect = footerEl.getBoundingClientRect();
+          el.style.bottom = `${Math.max(0, window.innerHeight - footerRect.top + 10)}px`;
+        } else {
+          const panel = topModal.querySelector('[role="dialog"], [role="alertdialog"]');
+          if (panel) {
+            const r = panel.getBoundingClientRect();
+            el.style.bottom = `${Math.max(0, window.innerHeight - r.top + 12)}px`;
+          }
+        }
+      }
+
       function showToast(msg) {
         const el = document.getElementById('toast');
         const txt = document.getElementById('toast-text');
         txt.textContent = msg;
         el.classList.remove('hidden');
+        positionToast();
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
           el.classList.add('hidden');
@@ -998,7 +1028,9 @@
         const menuRecipes = state.todayMenuIds
           .map(id => state.recipes.find(r => r.id === id))
           .filter(Boolean);
-        if (state.activeView === 'recipes' && menuRecipes.length > 0) {
+        const showBar = state.activeView === 'recipes' && menuRecipes.length > 0;
+        document.body.classList.toggle('has-float-menu', showBar);
+        if (showBar) {
           bar.classList.remove('hidden');
           document.getElementById('float-menu-count').textContent = menuRecipes.length;
           document.getElementById('float-menu-names').textContent = menuRecipes.map(r => r.name).join('、');
@@ -1139,9 +1171,9 @@
         empty.classList.add('hidden');
 
         const groupHeading = (title, count) => `
-          <div class="bg-cream/75 px-3.5 sm:px-5 py-2 flex items-center justify-between border-y border-warmBorder/60">
-            <h3 class="text-xs sm:text-sm font-bold text-espresso">${esc(title)}</h3>
-            <span class="text-xs text-espresso-muted">${count} 道</span>
+          <div class="bg-cream px-3.5 sm:px-5 flex items-center gap-2 border-b border-warmBorder/60" style="height: 32px">
+            <h3 class="text-xs font-semibold text-espresso-muted leading-none">${esc(title)}</h3>
+            <span class="text-[11px] text-espresso-light leading-none">· ${count} 道</span>
           </div>
         `;
 
@@ -1245,10 +1277,12 @@
           const maxAvail = state.recipes.filter(r => r.category === cat).length;
           const val = state.randomCounts[cat] || 0;
           return `
-            <div class="p-4 rounded-xl bg-cream/70 border border-warmBorder flex flex-col items-center justify-between gap-2">
-              <div class="text-sm font-bold text-espresso text-center">${esc(cat)}</div>
-              <div class="text-xs text-espresso-muted">可选 ${maxAvail} 道</div>
-              <div class="flex items-center gap-2.5 mt-1" role="group" aria-label="${esc(cat)}数量">
+            <div class="p-3 sm:p-3.5 rounded-xl bg-cream/70 border border-warmBorder flex flex-col gap-2.5">
+              <div class="w-full flex items-center justify-between gap-1">
+                <span class="text-[13px] sm:text-sm font-bold text-espresso whitespace-nowrap">${esc(cat === '凉菜/快手菜' ? '凉菜快手' : cat)}</span>
+                <span class="text-xs text-espresso-muted whitespace-nowrap shrink-0">可选 ${maxAvail}</span>
+              </div>
+              <div class="flex items-center justify-between sm:justify-center sm:gap-3" role="group" aria-label="${esc(cat)}数量">
                 <button type="button" data-step-cat="${esc(cat)}" data-step-dir="-1" class="stepper-btn" aria-label="减少一道${esc(cat)}" ${val <= 0 ? 'disabled' : ''}>−</button>
                 <span class="w-6 text-center font-bold text-base text-espresso" aria-live="polite">${val}</span>
                 <button type="button" data-step-cat="${esc(cat)}" data-step-dir="1" class="stepper-btn" aria-label="增加一道${esc(cat)}" ${val >= maxAvail ? 'disabled' : ''}>+</button>
@@ -2044,7 +2078,7 @@
         }
       }
 
-      function setEditorMode(mode) {
+      function setEditorMode(mode, focusInput = true) {
         const isJson = mode === 'json';
         document.getElementById('manual-editor-pane').classList.toggle('hidden', isJson);
         document.getElementById('manual-editor-actions').classList.toggle('hidden', isJson);
@@ -2062,11 +2096,12 @@
 
         const isEdit = Boolean(document.getElementById('edit-id').value);
         document.getElementById('editor-subtitle').textContent = isJson
-          ? '粘贴 JSON 一键导入，或复制示例格式交给 AI 生成'
-          : (isEdit ? '修改菜谱信息后点击底部保存' : '逐项手动填写菜名、食材和做法');
+          ? '复制提示词给 AI，粘贴回来导入'
+          : (isEdit ? '修改菜谱信息后点击保存' : '逐项填写菜名、食材与做法');
 
         if (isJson) {
           document.getElementById('ai-prompt-preview').textContent = buildAiRecipePrompt(document.getElementById('ai-dish-name-input').value);
+          if (!focusInput) return;
           setTimeout(() => {
             const ta = document.getElementById('json-import-text');
             if (ta && !document.getElementById('json-import-panel').classList.contains('hidden')) ta.focus({ preventScroll: true });
@@ -2201,7 +2236,7 @@
         const r = isEdit ? state.recipes.find(item => item.id === recipeId) : null;
 
         document.getElementById('editor-title').textContent = isEdit ? '编辑菜谱' : '新建菜谱';
-        document.getElementById('json-import-save-label').textContent = isEdit ? '导入并另存为新菜谱' : '导入并直接保存';
+        document.getElementById('json-import-save-label').textContent = isEdit ? '另存为新菜谱' : '导入并保存';
         document.getElementById('edit-id').value = r ? r.id : '';
         document.getElementById('edit-name').value = r ? r.name : '';
         setCategorySelectValue(r ? r.category : '荤菜');
@@ -2634,7 +2669,8 @@
           nameInput.value = '';
           qtyInput.value = '';
           renderActiveView();
-          showToast(`已添加「${name}」到买菜清单`);
+          const shortName = name.length > 10 ? name.slice(0, 10) + '…' : name;
+          showToast(`已添加「${shortName}」`);
         });
 
         document.getElementById('toggle-seasonings').addEventListener('change', async e => {
@@ -2816,6 +2852,13 @@
         // 手动填写 / JSON 导入切换与操作
         document.getElementById('btn-editor-manual').addEventListener('click', () => setJsonImportOpen(false));
         document.getElementById('btn-toggle-json-import').addEventListener('click', () => setJsonImportOpen(true));
+        document.querySelector('#modal-editor [role="tablist"]').addEventListener('keydown', e => {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          e.preventDefault();
+          const nextMode = document.getElementById('btn-editor-manual').getAttribute('aria-selected') === 'true' ? 'json' : 'manual';
+          setEditorMode(nextMode, false);
+          document.getElementById(nextMode === 'json' ? 'btn-toggle-json-import' : 'btn-editor-manual').focus({ preventScroll: true });
+        });
         document.getElementById('btn-copy-ai-prompt').addEventListener('click', copyAiPrompt);
         document.getElementById('ai-dish-name-input').addEventListener('input', e => {
           document.getElementById('ai-prompt-preview').textContent = buildAiRecipePrompt(e.target.value);
@@ -2960,6 +3003,9 @@
       // Init：先从服务端拉取数据，再绑定事件与渲染
       async function init() {
         setupModalAccessibility();
+        window.addEventListener('resize', () => {
+          if (!document.getElementById('toast').classList.contains('hidden')) positionToast();
+        });
         try {
           await refreshState();
         } catch (err) {

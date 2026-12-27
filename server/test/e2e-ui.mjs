@@ -180,6 +180,12 @@ try {
   await sleep(120);
   const aiPrompt = await page.evaluate(() => navigator.clipboard.readText());
   ok(aiPrompt.includes('红烧牛腩') && aiPrompt.includes('ingredients') && aiPrompt.includes('凉菜/快手菜'), 'AI 提示词包含目标菜名、字段约束与示例');
+  const toastClearOfTabs = await page.evaluate(() => {
+    const t = document.getElementById('toast').getBoundingClientRect();
+    const tabs = document.querySelector('#modal-editor [role="tablist"]').getBoundingClientRect();
+    return !(t.left < tabs.right && t.right > tabs.left && t.top < tabs.bottom && t.bottom > tabs.top);
+  });
+  ok(toastClearOfTabs, '弹窗内 Toast 提示不遮挡顶部模式切换标签');
   await page.fill('#json-import-text', '{bad json');
   await page.locator('#btn-apply-json').click();
   await page.waitForSelector('#json-import-error:not(.hidden)');
@@ -290,6 +296,17 @@ try {
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('category-tabs')).flexDirection === 'column'), '移动端保留垂直分类侧栏');
   ok(await page.locator('#btn-open-add').evaluate((el) => el.getBoundingClientRect().height >= 44), '移动端主要按钮满足触控尺寸');
   ok(await page.evaluate(() => !document.querySelector('meta[name="viewport"]').content.includes('user-scalable=no')), '允许双指缩放以满足无障碍要求');
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector('nav[aria-label="移动端导航"]')).backgroundColor === 'rgb(255, 253, 249)'), '移动端底部导航背景不透明、不文字串色');
+  await page.locator('.mnav-btn[data-nav="shopping"]').click();
+  await sleep(80);
+  ok(await page.evaluate(() => {
+    const h1 = document.getElementById('manual-item-name').getBoundingClientRect().height;
+    const h2 = document.getElementById('manual-item-qty').getBoundingClientRect().height;
+    return h1 >= 40 && h2 >= 40 && Math.abs(h1 - h2) < 2;
+  }), '移动端手动加购名称与数量输入框高度一致不压扁');
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await sleep(120);
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector('nav[aria-label="主导航"]')).display === 'none' && getComputedStyle(document.querySelector('nav[aria-label="移动端导航"]')).display !== 'none'), '平板宽度使用底部导航避免顶部菜单挤压折行');
   ok(pageErrors.length === 0, '无未捕获的页面异常' + (pageErrors.length ? ': ' + pageErrors.join('; ') : ''));
 
   console.log(`\n全部通过：${passed} 项断言`);

@@ -139,7 +139,7 @@
   }
 
   .nav-btn {
-    @apply inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-lg text-sm font-medium text-espresso-muted hover:text-espresso transition-colors;
+    @apply inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-lg text-sm font-medium text-espresso-muted hover:text-espresso transition-colors whitespace-nowrap;
   }
 
   .nav-btn.is-active {
@@ -257,8 +257,8 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 2px;
-  padding: 10px 0 110px;
+  gap: 0;
+  padding: 0 0 110px;
   background: #f4f1eb;
   border-right: 1px solid #e7e1d8;
   overflow-y: auto;
@@ -278,7 +278,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 52px;
+  min-height: 56px;
   padding: 0 12px;
   border-radius: 0;
   border-top: 1px solid transparent;
@@ -338,14 +338,9 @@
 }
 
 @media (min-width: 640px) {
-  .takeaway-pane {
-    height: calc(100dvh - 21rem);
-    min-height: 480px;
-  }
-
   .category-sidebar {
     width: 160px;
-    padding: 12px 0;
+    padding: 0 0 24px;
   }
 
   .cat-pill {
@@ -362,6 +357,11 @@
 }
 
 @media (min-width: 1024px) {
+  .takeaway-pane {
+    height: calc(100dvh - 21rem);
+    min-height: 480px;
+  }
+
   .category-sidebar {
     width: 168px;
   }
@@ -369,6 +369,38 @@
 
 input[type='search']::-webkit-search-cancel-button {
   display: none;
+}
+
+/* Toast sits above bottom nav / floating menu bar / modal footer, never over headers or tabs */
+#toast {
+  bottom: calc(5.75rem + env(safe-area-inset-bottom));
+  max-width: min(92vw, 420px);
+}
+
+body.has-float-menu #toast {
+  bottom: calc(10.75rem + env(safe-area-inset-bottom));
+}
+
+body.modal-open #toast {
+  bottom: calc(5.75rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1024px) {
+  #toast {
+    bottom: 1.5rem;
+  }
+
+  body.has-float-menu #toast {
+    bottom: 6rem;
+  }
+}
+
+#toast-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-width: 0;
 }
 
 .no-scrollbar::-webkit-scrollbar {
