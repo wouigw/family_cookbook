@@ -99,7 +99,7 @@ npm install
 npm start              # http://localhost:3000，数据写入 ../data
 npm run build:css      # 修改 public/index.html 中的类名后需重新编译样式
 npm test               # 12 组 API 测试（使用临时数据库）
-npm run test:e2e       # 可选：51 项浏览器端到端测试，需本机 Chrome
+npm run test:e2e       # 可选：68 项浏览器端到端测试（含侧栏点单、AI 提示词导入与移动端适配），需本机 Chrome
 ```
 
 环境变量：`PORT`（默认 `3000`）、`DATA_DIR`（默认项目根目录下的 `data`）。

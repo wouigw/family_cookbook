@@ -230,7 +230,8 @@ app.use(
       } else if (rel.startsWith('images/')) {
         res.setHeader('Cache-Control', 'public, max-age=604800');
       } else if (rel.startsWith('assets/')) {
-        res.setHeader('Cache-Control', 'public, max-age=86400');
+        // 样式与脚本文件名固定，使用 ETag 协商缓存避免升级后 24h 内拿到旧 CSS
+        res.setHeader('Cache-Control', 'no-cache');
       }
     }
   })

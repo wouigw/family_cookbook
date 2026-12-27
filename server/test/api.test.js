@@ -300,4 +300,7 @@ test('未知接口返回 JSON 404，静态入口返回 index.html', async () => 
   assert.equal(html.status, 200);
   assert.match(html.headers.get('content-type'), /text\/html/);
   assert.match(html.headers.get('cache-control'), /no-cache/);
+  const css = await fetch(`${BASE}/assets/app.css`);
+  assert.equal(css.status, 200);
+  assert.match(css.headers.get('cache-control'), /no-cache/);
 });

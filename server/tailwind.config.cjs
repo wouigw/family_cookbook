@@ -6,32 +6,37 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        cream: '#FAF6F0',
+        cream: '#F7F5F0',
         card: '#FFFDF9',
-        warmBorder: '#EBE1D4',
+        warmBorder: '#E7E1D8',
         terra: {
-          DEFAULT: '#D96B38',
-          dark: '#BD5626',
-          light: '#FDF0E8',
-          soft: '#F7DFD0'
+          DEFAULT: '#B84A27',
+          dark: '#963819',
+          light: '#FBEEE8',
+          soft: '#F2D7CA'
         },
         sage: {
-          DEFAULT: '#5A8A65',
-          dark: '#467050',
-          light: '#EEF5F0'
+          DEFAULT: '#3F6B4A',
+          dark: '#2F5338',
+          light: '#EAF3EC'
+        },
+        danger: {
+          DEFAULT: '#B42318',
+          dark: '#8F1B13',
+          light: '#FEF3F2'
         },
         espresso: {
-          DEFAULT: '#3A2E2A',
-          muted: '#7C6D65',
-          light: '#A89990'
+          DEFAULT: '#2B2520',
+          muted: '#6B6058',
+          light: '#756A61'
         }
       },
       fontFamily: {
-        sans: ['"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', '"Inter"', 'system-ui', 'sans-serif']
+        sans: ['"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', '"Noto Sans SC"', 'system-ui', '-apple-system', 'sans-serif']
       },
       boxShadow: {
-        warm: '0 4px 20px -4px rgba(120, 82, 54, 0.08)',
-        'warm-lg': '0 10px 30px -6px rgba(120, 82, 54, 0.14)'
+        warm: '0 1px 2px rgba(43, 37, 32, 0.04), 0 4px 16px -6px rgba(43, 37, 32, 0.06)',
+        'warm-lg': '0 20px 50px -12px rgba(43, 37, 32, 0.22)'
       }
     }
   },

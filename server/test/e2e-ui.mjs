@@ -66,6 +66,7 @@ try {
 
   console.log('1) 首屏与本地化资源');
   ok((await page.locator('.recipe-card').count()) === 12, '渲染 12 道菜谱卡片');
+  ok((await page.locator('#category-tabs .cat-pill').count()) === 6, '侧栏精简为 6 个基础分类');
   ok((await page.locator('.menu-count-badge').first().textContent()) === '3', '今日菜单角标为 3');
   ok(await page.locator('#floating-menu-bar').isVisible(), '底部悬浮菜单条显示');
   ok((await page.locator('svg.lucide').count()) > 0, '本地 Lucide 图标已渲染');
@@ -94,6 +95,13 @@ try {
   ok((await page.locator('#detail-steps .detail-step-item').first().getAttribute('class')).includes('bg-sage-light'), '步骤勾选样式生效');
   await page.locator('#btn-close-detail').click();
   ok(await page.locator('#modal-detail').evaluate((el) => el.classList.contains('hidden')), '详情弹窗关闭');
+  await page.locator('.recipe-card').first().click();
+  await page.waitForSelector('#modal-detail:not(.hidden)');
+  ok(await page.evaluate(() => document.body.classList.contains('modal-open')), '弹窗打开时锁定背景滚动');
+  await page.keyboard.press('Escape');
+  await sleep(120);
+  ok(await page.locator('#modal-detail').evaluate((el) => el.classList.contains('hidden')), 'Escape 键可关闭详情弹窗');
+  ok(await page.evaluate(() => !document.body.classList.contains('modal-open')), '弹窗关闭后恢复页面滚动');
 
   console.log('4) 今日菜单视图');
   await page.locator('.nav-btn[data-nav="menu"]').first().click();
@@ -107,6 +115,12 @@ try {
   await waitForExpr("document.getElementById('shopping-content').textContent.includes('已买清单')");
   s = await serverState();
   ok(Object.keys(s.boughtMap).length === 1, '服务端记录 1 条已买勾选');
+  ok((await page.locator('#shopping-content [role="checkbox"]').count()) > 0, '买菜项提供语义化复选状态');
+  await page.locator('#shopping-content .shop-check-target').first().focus();
+  await page.keyboard.press('Space');
+  await sleep(250);
+  s = await serverState();
+  ok(Object.keys(s.boughtMap).length === 2, '键盘空格可切换买菜勾选状态');
 
   await page.fill('#manual-item-name', '测试牛奶');
   await page.fill('#manual-item-qty', '2盒');
@@ -152,8 +166,20 @@ try {
   console.log('7b) 新建菜谱时通过 JSON 快速填入');
   await page.locator('#btn-open-add').click();
   await page.waitForSelector('#modal-editor:not(.hidden)');
+  ok(await page.locator('#manual-editor-pane').isVisible() && !(await page.locator('#json-import-panel').isVisible()), '新建菜谱默认进入独立的手动填写界面');
   await page.locator('#btn-toggle-json-import').click();
   await page.waitForSelector('#json-import-panel:not(.hidden)');
+  ok(!(await page.locator('#manual-editor-pane').isVisible()), 'JSON 导入界面与手动表单互斥显示');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: APP });
+  await page.locator('#btn-copy-json-sample').click();
+  await sleep(120);
+  const copiedSample = await page.evaluate(() => navigator.clipboard.readText());
+  ok(JSON.parse(copiedSample).name === '番茄炒蛋', '复制 JSON 示例按钮写入可解析的示例内容');
+  await page.fill('#ai-dish-name-input', '红烧牛腩');
+  await page.locator('#btn-copy-ai-prompt').click();
+  await sleep(120);
+  const aiPrompt = await page.evaluate(() => navigator.clipboard.readText());
+  ok(aiPrompt.includes('红烧牛腩') && aiPrompt.includes('ingredients') && aiPrompt.includes('凉菜/快手菜'), 'AI 提示词包含目标菜名、字段约束与示例');
   await page.fill('#json-import-text', '{bad json');
   await page.locator('#btn-apply-json').click();
   await page.waitForSelector('#json-import-error:not(.hidden)');
@@ -196,6 +222,15 @@ try {
   ok(imported.steps.length === 2 && imported.steps[0] === '土豆切丝', '步骤落库正确');
   ok(imported.image === '/images/presets/r2.jpg', '图片链接落库正确');
 
+  // AI 回复带 Markdown 代码块与说明文字也可解析
+  await page.locator('#btn-open-add').click();
+  await page.waitForSelector('#modal-editor:not(.hidden)');
+  await page.locator('#btn-toggle-json-import').click();
+  await page.fill('#json-import-text', '为你整理如下：\n```json\n' + JSON.stringify({ name: 'AI围栏测试菜', category: '汤羹', ingredients: [{ name: '冬瓜', amount: '300克' }], steps: ['冬瓜切块煮汤'] }) + '\n```\n以上供参考');
+  await page.locator('#btn-apply-json').click();
+  ok((await page.inputValue('#edit-name')) === 'AI围栏测试菜', '兼容 AI 回复中的 Markdown 代码块与附带文字');
+  await page.locator('#btn-close-editor').click();
+
   // 备份文件（{ recipes: [...] }）也能直接填入第一道
   await page.locator('#btn-open-add').click();
   await page.waitForSelector('#modal-editor:not(.hidden)');
@@ -205,8 +240,19 @@ try {
   ok((await page.inputValue('#edit-name')) === '备份第一道' && (await page.inputValue('#edit-category')) === '汤羹', '备份格式 JSON 可填入');
   await page.locator('#btn-close-editor').click();
 
+  // JSON 模式直接导入保存（无需切回手动表单）
+  await page.locator('#btn-open-add').click();
+  await page.waitForSelector('#modal-editor:not(.hidden)');
+  await page.locator('#btn-toggle-json-import').click();
+  await page.fill('#json-import-text', JSON.stringify({ name: 'JSON直导菜', category: '素菜', time: 12, ingredients: [{ name: '黄瓜', amount: '1根' }], steps: ['黄瓜拍碎凉拌'] }));
+  await page.locator('#btn-import-save-json').click();
+  await waitForExpr("document.getElementById('modal-editor').classList.contains('hidden')", '直接导入后编辑器关闭');
+  await waitForExpr("document.getElementById('recipe-grid').textContent.includes('JSON直导菜')", '列表出现直接导入的菜');
+  s = await serverState();
+  ok(s.recipes.some((r) => r.name === 'JSON直导菜' && r.category === '素菜'), 'JSON 一键直接导入已落库');
+
   console.log('8) 通过详情弹窗删除菜谱（确认弹窗流程）');
-  for (const targetName of ['JSON测试菜', 'UI测试菜']) {
+  for (const targetName of ['JSON直导菜', 'JSON测试菜', 'UI测试菜']) {
     await page.locator('.recipe-card', { hasText: targetName }).first().click();
     await page.waitForSelector('#modal-detail:not(.hidden)');
     ok((await page.locator('#detail-title').textContent()) === targetName, '详情为 ' + targetName);
@@ -240,6 +286,10 @@ try {
   await page.screenshot({ path: path.join(shotsDir, 'mobile.png') });
   ok(fs.existsSync(path.join(shotsDir, 'desktop.png')), '桌面端截图已保存');
   ok(fs.existsSync(path.join(shotsDir, 'mobile.png')), '移动端截图已保存');
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), '移动端无横向页面溢出');
+  ok(await page.evaluate(() => getComputedStyle(document.getElementById('category-tabs')).flexDirection === 'column'), '移动端保留垂直分类侧栏');
+  ok(await page.locator('#btn-open-add').evaluate((el) => el.getBoundingClientRect().height >= 44), '移动端主要按钮满足触控尺寸');
+  ok(await page.evaluate(() => !document.querySelector('meta[name="viewport"]').content.includes('user-scalable=no')), '允许双指缩放以满足无障碍要求');
   ok(pageErrors.length === 0, '无未捕获的页面异常' + (pageErrors.length ? ': ' + pageErrors.join('; ') : ''));
 
   console.log(`\n全部通过：${passed} 项断言`);
