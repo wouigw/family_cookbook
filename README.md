@@ -90,10 +90,7 @@ npm run test:e2e       # 可选：30 项浏览器端到端测试，需本机 Chr
 
 ```
 ├── Dockerfile                  # 生产镜像（node:24-slim，非 root 运行，内置健康检查）
-├── docker-compose.yml          # 本地构建并启动，./data 作为持久化卷
 ├── docker-compose.hub.yml      # 直接拉取 Docker Hub 公共镜像部署
-├── docker-compose.https.yml    # 可选：Caddy HTTPS 反向代理叠加配置
-├── Caddyfile.example           # Caddy 域名 / 内网自签证书示例
 ├── data/                       # 运行时数据：cookbook.db + uploads/
 ├── public/                     # 前端静态资源
 │   ├── index.html              # 单页应用（API 驱动）
